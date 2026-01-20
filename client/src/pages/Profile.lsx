@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import PostCard from '../components/PostCard';
+import { fetchPosts } from '../services/api';
+import Skeleton from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
+
+const Profile = () => {
+  const { username } = useParams();
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('Posts');
+
+  const loadPosts = async () => {
+    try {
+      const { data } = await fetchPosts();
+      setPosts(data.filter(p => p.username === username));
+    } catch (error) { console.error(error); } 
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { loadPosts(); }, [username]);
+
+  return (
+    <div className="fade-in">
+      
+      {/* 1. Profile Header Card */}
+      <div className="profile-header-card">
+        <div className="cover-photo"></div> {/* Cover Photo (Gradient for now) */}
+        
+        <div className="profile-main">
+          {/* Avatar & Edit Button */}
+          <div className="profile-avatar-wrapper">
+            <div className="pro-avatar">{username ? username[0].toUpperCase() : 'U'}</div>
+            <button className="edit-profile-btn">Edit Profile</button>
+          </div>
+
+          {/* User Info */}
+          <div className="profile-info">
+            <h2>{username}</h2>
+            <span className="profile-handle">@{username?.toLowerCase()}</span>
+            <p style={{maxWidth: '500px', lineHeight: '1.5'}}>
+              Passionate Creator 🎨 | Tech Enthusiast 💻 | Sharing vibes from the world 🌍
+            </p>
+          </div>
+
+          {/* Stats */}
+          <div className="profile-stats">
+            <div className="stat-box"><strong>{posts.length}</strong><span>Posts</span></div>
+            <div className="stat-box"><strong>1.2k</strong><span>Followers</span></div>
+            <div className="stat-box"><strong>450</strong><span>Following</span></div>
+          </div>
+
+          {/* Tabs */}
+          <div className="profile-tabs">
+            {['Posts', 'Media', 'Liked'].map(tab => (
+              <div 
+                key={tab} 
+                className={`tab-item ${activeTab === tab ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab)}
+              >
+                {tab}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Content Grid */}
+      <div className="feed-grid">
+        {loading ? (
+           <Skeleton height={250} borderRadius={20} count={3} />
+        ) : posts.length === 0 ? (
+          <div style={{gridColumn: 'span 2', textAlign:'center', padding: '40px', color:'#94a3b8'}}>
+            <h3>No posts yet 📭</h3>
+          </div>
+        ) : (
+          posts.map((post) => (
+            <PostCard key={post._id} post={post} refreshPosts={loadPosts} />
+          ))
+        )}
+      </div>
+
+    </div>
+  );
+};
+
+export default Profile;
